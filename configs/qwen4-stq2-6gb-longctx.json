@@ -1,0 +1,30 @@
+// Qwen4-35B-A3B STQ 2.000 bpw pack, long-context variant for an RTX 4050
+// 6 GiB / 16 GiB RAM laptop. Streams KV from pinned RAM past a 32K resident
+// window instead of spending VRAM on a 131K resident cache. Single
+// conversation, no vision: both compete with the resident window.
+// Same published quality cost as qwen4-stq2-6gb.json (KLD 0.2624 vs 0.0721
+// for NVFP4). See docs/4050-qwen4.md for the budget arithmetic.
+{
+  "version": 2,
+  "models": [
+    {
+      "model": "models/Qwen4-35B-A3B-STQ-2.000bpw-6GB-8GB.basalt",
+      "alias": "qwen4-stq2-longctx",
+      "gpu": "0",
+      "max-running": 1,
+      "max-context": 131072,
+      "kv": "int8",
+      "kv-resident": 32768,
+      "drafter": "mtp",
+      "spec": 8,
+      "mtp-window": 32768,
+      "ple-io": "direct",
+      "fit-max-tokens": true,
+      "ram-reserve-mib": 2048,
+      "checkpoint-pool-mib": 1024,
+      "stall-seconds": 120,
+      "expert-profile-save": "profiles/qwen4-stq2-longctx.prof"
+    }
+  ],
+  "server": { "host": "127.0.0.1", "port": 8080 }
+}

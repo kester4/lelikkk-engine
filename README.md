@@ -135,6 +135,7 @@ Qwen4-35B-A3B, Qwen3.8-Flash-Next, Qwen3.8-27B and Muse Glimmer 1.5 can read vid
 - **Quality** · [precision](docs/precision/index.md), [method](docs/precision/quality-suite.md).
 - **Build and develop** · [building](docs/building.md), [adding a model](docs/architecture/adding-a-model.md), [community runs](docs/community.md),
   [changelog](docs/changelog/index.md), [contributing](CONTRIBUTING.md).
+- **RTX 4050 laptop** · [Qwen4 on a 6 GiB RTX 4050](docs/4050-qwen4.md) with the `qwen4-4050` preset and ready configs in `configs/`.
 - **Coding agents** · In a Basalt-Ada checkout, ask your agent to read [AGENTS.md](AGENTS.md) and follow [CONTRIBUTING.md](CONTRIBUTING.md) before changing or benchmarking Basalt.
 
 ## Credits

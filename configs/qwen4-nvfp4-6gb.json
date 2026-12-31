@@ -1,0 +1,28 @@
+// Qwen4-35B-A3B NVFP4 pack on an RTX 4050 6 GiB / 16 GiB RAM laptop.
+// Quality-first: the NVFP4 pack's routed experts are 16.88 GiB, so most of
+// them run from RAM/file storage. Keep the context short and the KV cache
+// fully resident in VRAM. See docs/4050-qwen4.md for the budget arithmetic.
+// Download the pack into models/ first (see docs/4050-qwen4.md).
+{
+  "version": 2,
+  "models": [
+    {
+      "model": "models/Qwen4-35B-A3B-NVFP4.basalt",
+      "alias": "qwen4-nvfp4",
+      "gpu": "0",
+      "max-running": 1,
+      "max-context": 32768,
+      "kv": "int8",
+      "drafter": "mtp",
+      "spec": 8,
+      "ple-io": "direct",
+      "vision": "dynamic",
+      "fit-max-tokens": true,
+      "ram-reserve-mib": 2048,
+      "checkpoint-pool-mib": 2048,
+      "stall-seconds": 120,
+      "expert-profile-save": "profiles/qwen4-nvfp4.prof"
+    }
+  ],
+  "server": { "host": "127.0.0.1", "port": 8080 }
+}
