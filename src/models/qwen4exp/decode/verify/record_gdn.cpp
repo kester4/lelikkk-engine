@@ -117,11 +117,14 @@ bool Verifier::WindowRecorder::gdn(int64_t l, const LayerView& v, bool read_q8, 
     };
     if (!read_q8) native_quantize_q8_1(xm, v_.xq_, (int) N, n, cs);
     // qkv and z in one dense_tc_pair launch for every window width, then the
-    // one-launch recurrence with the gated norm
-    if (gdnf && !pair_ok)
+    // one-launch recurrence with the gated norm. Below sm_90 a solo window
+    // with the fork streams runs qkv alone and z beside it instead: the pair
+    // launch costs more than the side stream on a small Ada card, and the
+    // separate projections are the paths taken when pair_ok is false.
+    if (gdnf && !pair_ok && BASALT_CUDA_CC >= 90)
         note_fallback("GDN qkv + z without dense_tc_pair", wqkv->native_type,
                       wg->native_type);
-    if (gdnf && pair_ok) {
+    if (gdnf && pair_ok && (BASALT_CUDA_CC >= 90 || !gdnf_fork)) {
         {
             PdlScope pp(pdl);   // after the hc read or the q8_1 kernel
             kernels::dense_tc_pair(wqkv->native_type, wqkv->native_data, qkv, (int) C,
