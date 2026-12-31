@@ -1,10 +1,11 @@
 // Qwen4-35B-A3B NVFP4 pack on an RTX 4050 6 GiB / 16 GiB RAM laptop.
-// Quality-first: the NVFP4 pack's routed experts are 16.88 GiB, so most of
-// them run from RAM/file storage. KV is nvfp4 (7.0 KiB/token, half of int8)
-// with only a 32,768-token resident window; the rest streams from pinned RAM.
-// nvfp4 KV costs about +0.004 to +0.008 KLD against int8 and, on sm_89,
-// avoids the int8 prompt-union crash (upstream issue #273). See
-// docs/4050-qwen4.md for the budget arithmetic.
+// Quality-first, and the whole 131,072-token KV cache stays resident in
+// VRAM (kv-resident = max-context, 0.875 GiB at nvfp4's 7.0 KiB/token), so
+// decode never pays the pinned-RAM streaming cost past a resident window.
+// The routed experts are 16.88 GiB, so most of them run from RAM/file
+// storage. nvfp4 KV costs about +0.004 to +0.008 KLD against int8 and,
+// on sm_89, avoids the int8 prompt-union crash (upstream issue #273).
+// See docs/4050-qwen4.md for the budget arithmetic.
 // Download the pack into models/ first (see docs/4050-qwen4.md).
 {
   "version": 2,
@@ -14,9 +15,9 @@
       "alias": "qwen4-nvfp4",
       "gpu": "0",
       "max-running": 1,
-      "max-context": 262144,
+      "max-context": 131072,
       "kv": "nvfp4",
-      "kv-resident": 32768,
+      "kv-resident": 131072,
       "drafter": "mtp",
       "spec": 8,
       "mtp-window": 32768,

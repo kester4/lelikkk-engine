@@ -1,0 +1,33 @@
+// Qwen4-35B-A3B STQ 2.500 bpw (8GB) pack on an RTX 4050 6 GiB / 16 GiB RAM
+// laptop. The in-between tier: experts are 9.52 GiB, so most fit the
+// 7.37 GiB page-locked RAM arena (about 2.15 GiB stays file-backed),
+// better quality than the 2.000 bpw pack at a small speed cost. KV is
+// nvfp4 (7.0 KiB/token) with a 32,768-token resident window; the rest
+// streams from pinned RAM. See docs/4050-qwen4.md.
+// Download the pack into models/ first (see docs/4050-qwen4.md).
+{
+  "version": 2,
+  "models": [
+    {
+      "model": "models/Qwen4-35B-A3B-STQ-2.500bpw-8GB.basalt",
+      "alias": "qwen4-stq25",
+      "gpu": "0",
+      "max-running": 1,
+      "max-context": 262144,
+      "kv": "nvfp4",
+      "kv-resident": 32768,
+      "drafter": "mtp",
+      "spec": 8,
+      "mtp-window": 32768,
+      "ple-io": "direct",
+      "vision": "dynamic",
+      "fit-max-tokens": true,
+      "vram-reserve-mib": 300,
+      "ram-reserve-mib": 2048,
+      "checkpoint-pool-mib": 2048,
+      "stall-seconds": 120,
+      "expert-profile-save": "profiles/qwen4-stq25.prof"
+    }
+  ],
+  "server": { "host": "127.0.0.1", "port": 8080 }
+}
