@@ -4,17 +4,16 @@ A fork of [Basalt-Ada](https://github.com/KurrynDev13/Basalt-Ada) tuned for one 
 
 This fork adds a `qwen4-4050` build preset locked to `sm_89` / `qwen4exp` only, ready-made configs in [`configs/`](configs/), and two engine fixes for this card class. Everything else is upstream Basalt-Ada.
 
-## Build
+## Download
 
-Requirements: NVIDIA driver R580 or newer, CUDA 13 toolkit (cuBLAS 13), CMake 3.30+, Visual Studio 2022 with the C++ workload and MSVC 19.44+. Put `cublas64_13.dll` and `cublasLt64_13.dll` on `PATH` or beside `basalt.exe`.
+Download the Windows x64 archive from [Releases](https://github.com/kester4/lelikkk-engine/releases), unpack it, and install the server dependencies:
 
 ```powershell
-cmake --preset qwen4-4050
-cmake --build --preset qwen4-4050
+uv sync --locked
 .\bin\basalt.exe doctor
 ```
 
-`doctor` must report no errors before serving. The preset builds only `qwen4exp` (Qwen4-35B-A3B and Flash-Next) for `sm_89`, so a build meant for another card cannot be produced by mistake.
+Requirements: NVIDIA driver R580 or newer, CUDA 13 toolkit (cuBLAS 13), and `uv`. Put `cublas64_13.dll` and `cublasLt64_13.dll` on `PATH` or beside `basalt.exe`. `doctor` must report no errors before serving.
 
 ## Download the packs
 
@@ -31,6 +30,10 @@ uv tool run --from huggingface-hub hf download jesdga/Qwen4-35B-A3B-Basalt Qwen4
 uv tool run --from huggingface-hub hf download florian862-art/Qwen4-35B-A3B-STQ-Basalt Qwen4-35B-A3B-STQ-2.500bpw-8GB.basalt --local-dir models
 uv tool run --from huggingface-hub hf download florian862-art/Qwen4-35B-A3B-STQ-Basalt Qwen4-35B-A3B-STQ-2.000bpw-6GB-8GB.basalt --local-dir models
 ```
+
+## Free the memory first
+
+16 GiB of RAM is the bottleneck: the engine needs most of it for the page-locked expert arena (capped at 45% of RAM) plus streamed KV. Close background apps (browsers, Steam, Discord, updaters) and keep only the terminal and the chat tab open. Put the display on the Intel iGPU if you can, so the desktop does not take VRAM from the RTX 4050's 6 GiB; if it must stay on the dGPU, expect a smaller expert cache.
 
 ## Run a config
 
@@ -54,20 +57,13 @@ The NVFP4 config trades context for speed: its whole KV cache stays in VRAM, so 
 
 ## Test / compare speeds
 
-Build `basalt-bench` too, then run the decode fixtures and prefill depths for one config at a time, cold, in the same session:
+Run the decode fixtures and prefill depths for one config at a time, cold, in the same session:
 
 ```powershell
-cmake --build --preset qwen4-4050 --target basalt-bench
 .\bin\basalt-bench.exe --config configs\qwen4-stq2-6gb.json -t conv,struct,prose -p 16384,65536
 ```
 
 Record the GPU power limit with every number (`nvidia-smi --query-gpu=power.limit`); laptop power limits come from the BIOS/firmware, not the engine. The first run of a config is cold and writes a learned expert profile to `configs/profiles/`; repeat runs use it.
-
-## Free the memory first
-
-This machine has 16 GiB of RAM and the engine needs most of it for the page-locked expert arena (capped at 45% of RAM) plus streamed KV. Close as many background apps as you can before starting — browsers, Steam, Discord, updaters — and keep only the terminal and the chat tab open.
-
-Put the display on the Intel iGPU if you can: the desktop then does not take VRAM from the RTX 4050's 6 GiB, which the expert cache needs. If the display has to stay on the dGPU, close the background apps instead and expect a smaller expert cache.
 
 ## Engine changes in this fork
 
@@ -77,6 +73,16 @@ Two dispatch changes, both restoring or extending existing paths (no kernel, qua
 2. **Size-matched adaptive swaps** (`src/models/qwen4exp/serve/tier_rank.hpp`, `tiers.cpp`, upstream issue #321). STQ/EXL3 packs differ in expert size inside a layer, so `SwapRanker::sized` now matches a wanted expert to the least-used slot that fits it instead of dropping the swap. Covered by `qwen4exp_tier_rank_test`.
 
 Full budgets, tuning candidates and verification notes: [`docs/4050-qwen4.md`](docs/4050-qwen4.md).
+
+## Build from source
+
+Requirements: CMake 3.30+, Visual Studio 2022 with the C++ workload and MSVC 19.44+, CUDA 13 toolkit. The preset locks the CUDA architecture to `sm_89` and the model set to `qwen4exp`:
+
+```powershell
+cmake --preset qwen4-4050
+cmake --build --preset qwen4-4050
+.\bin\basalt.exe doctor
+```
 
 ## Credits
 
