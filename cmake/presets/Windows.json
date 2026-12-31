@@ -6,9 +6,22 @@
       "displayName": "Release (Visual Studio)",
       "description": "The newest Visual Studio installed, with its CUDA toolkit: no Developer prompt needed",
       "binaryDir": "${sourceDir}/build"
+    },
+    {
+      "name": "qwen4-4050",
+      "displayName": "Qwen4 on an RTX 4050 (sm_89, qwen4exp only)",
+      "description": "Ada-only build for a 6 GiB RTX 4050 laptop: locks CMAKE_CUDA_ARCHITECTURES to 89 and BASALT_MODELS to qwen4exp, so the default sm_120/all-models build cannot be produced by mistake",
+      "inherits": "release",
+      "binaryDir": "${sourceDir}/build-qwen4-4050",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_CUDA_ARCHITECTURES": "89",
+        "BASALT_MODELS": "qwen4exp"
+      }
     }
   ],
   "buildPresets": [
-    { "name": "release", "configurePreset": "release", "configuration": "Release" }
+    { "name": "release", "configurePreset": "release", "configuration": "Release" },
+    { "name": "qwen4-4050", "configurePreset": "qwen4-4050", "configuration": "Release" }
   ]
 }
