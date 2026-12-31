@@ -15,8 +15,8 @@
       "ple-io": "direct",
       "vision": "dynamic",
       "fit-max-tokens": true,
-      "vram-reserve-mib": 300,
-      "ram-reserve-mib": 2048,
+      "vram-reserve-mib": 256,
+      "ram-reserve-mib": 1024,
       "checkpoint-pool-mib": 2048,
       "stall-seconds": 120,
       "expert-profile-save": "profiles/qwen4-stq2.prof"
