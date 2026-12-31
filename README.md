@@ -2,6 +2,8 @@
 
 **Basalt-Ada** is a fork of [Basalt](https://github.com/jesdga95/basalt) for NVIDIA Ada Lovelace GPUs (`sm_89`, including the RTX 40 series). Run language models locally on Linux or Windows x64, chat in your browser, or connect a client through the OpenAI- and Anthropic-compatible APIs.
 
+This fork (`lelikkk-engine`) is tuned for one machine: a Windows 11 laptop with an RTX 4050 6 GiB, 16 GiB of RAM and an Intel Core i7-13620H, running Qwen4-35B-A3B. It adds a `qwen4-4050` build preset, ready-made configs in [`configs/`](configs/) and two engine fixes for this card class. See [RTX 4050 laptop](#rtx-4050-laptop) below and [`docs/4050-qwen4.md`](docs/4050-qwen4.md) for the details.
+
 <p align="center"><img src="docs/img/basalt-ada-console.gif" alt="Basalt-Ada running Qwen4 on an RTX 4070 SUPER. The console tracks decode speed, prompt processing and expert activity as the reply streams." width="900"><br>
   <em>Qwen4-35B-A3B GSQ-RCO IQ3_XXS · RTX 4070 SUPER · 220 W power limit · Experts in VRAM and RAM</em>
 </p>
@@ -95,6 +97,68 @@ $body = '{"model":"qwen4","messages":[{"role":"user","content":"Reply with the w
 
 See [configuration](docs/configuration/index.md) and [example configurations](docs/configuration/examples.md) for other context sizes and multi-GPU setups.
 The server's own API reference is at `/openapi.json`, rendered as Swagger UI at `/docs` and ReDoc at `/redoc` ([api](docs/api.md)).
+
+## RTX 4050 laptop
+
+For the RTX 4050 6 GiB / 16 GiB laptop above. Windows 11, NVIDIA driver R580 or newer, CUDA 13 toolkit (cuBLAS 13) and Visual Studio 2022 with the C++ workload. Put `cublas64_13.dll` and `cublasLt64_13.dll` on `PATH` or beside `basalt.exe`.
+
+### Build
+
+The preset locks the CUDA architecture to `sm_89` and the model set to `qwen4exp`, so a build meant for another card cannot be produced by mistake:
+
+```powershell
+cmake --preset qwen4-4050
+cmake --build --preset qwen4-4050
+.\bin\basalt.exe doctor
+```
+
+`doctor` must report no errors before serving.
+
+### Download the packs
+
+The packs are about 23-25 GiB each. Keep them on the fast NVMe drive (the `ple-io direct` configs read the 10.73 GiB n-gram table from disk at run time):
+
+| Pack | Hugging Face | File |
+|---|---|---|
+| NVFP4 (best quality) | [jesdga/Qwen4-35B-A3B-Basalt](https://huggingface.co/jesdga/Qwen4-35B-A3B-Basalt) | `Qwen4-35B-A3B-NVFP4.basalt` |
+| STQ 2.500 bpw (in-between) | [florian862-art/Qwen4-35B-A3B-STQ-Basalt](https://huggingface.co/florian862-art/Qwen4-35B-A3B-STQ-Basalt) | `Qwen4-35B-A3B-STQ-2.500bpw-8GB.basalt` |
+| STQ 2.000 bpw (fastest) | [florian862-art/Qwen4-35B-A3B-STQ-Basalt](https://huggingface.co/florian862-art/Qwen4-35B-A3B-STQ-Basalt) | `Qwen4-35B-A3B-STQ-2.000bpw-6GB-8GB.basalt` |
+
+```powershell
+uv tool run --from huggingface-hub hf download jesdga/Qwen4-35B-A3B-Basalt Qwen4-35B-A3B-NVFP4.basalt --local-dir models
+uv tool run --from huggingface-hub hf download florian862-art/Qwen4-35B-A3B-STQ-Basalt Qwen4-35B-A3B-STQ-2.500bpw-8GB.basalt --local-dir models
+uv tool run --from huggingface-hub hf download florian862-art/Qwen4-35B-A3B-STQ-Basalt Qwen4-35B-A3B-STQ-2.000bpw-6GB-8GB.basalt --local-dir models
+```
+
+### Run and test a config
+
+Check a config against the built binary without loading the model, then start it:
+
+```powershell
+.\bin\basalt.exe config check configs\qwen4-nvfp4-6gb.json
+.\bin\basalt.exe serve --config configs\qwen4-nvfp4-6gb.json --open
+```
+
+Configs in `configs/` (all single conversation, `max-running 1`):
+
+| Config | Pack | Context | KV |
+|---|---|---|---|
+| `qwen4-nvfp4-6gb.json` | NVFP4 | 131,072 | nvfp4, fully resident |
+| `qwen4-stq25-6gb.json` | STQ 2.500 bpw | 262,144 | nvfp4, 32,768 resident, rest streamed |
+| `qwen4-stq2-6gb.json` | STQ 2.000 bpw | 262,144 | nvfp4, 32,768 resident, rest streamed |
+| `qwen4-stq2-6gb-longctx.json` | STQ 2.000 bpw | 262,144 | nvfp4, 20,480 resident (the minimum), rest streamed; no vision |
+
+To compare speeds, build `basalt-bench` too (`cmake --build --preset qwen4-4050 --target basalt-bench`) and run the decode fixtures and prefill depths for one config at a time, cold, in the same session:
+
+```powershell
+.\bin\basalt-bench.exe --config configs\qwen4-stq2-6gb.json -t conv,struct,prose -p 16384,65536
+```
+
+Record the GPU power limit with every number (`nvidia-smi --query-gpu=power.limit`); laptop power limits come from the BIOS/firmware, not the engine. The first run of a config is cold and writes a learned expert profile to `configs/profiles/`; repeat runs use it.
+
+### Free the memory first
+
+This machine has 16 GiB of RAM and the engine needs most of it for the page-locked expert arena (capped at 45% of RAM) plus streamed KV. Close as many background apps as you can before starting — browsers, Steam, Discord, updaters — and keep only the terminal and the chat tab open. Put the display on the Intel iGPU if you can: the desktop then does not take VRAM from the RTX 4050's 6 GiB, which the expert cache needs. If the display has to stay on the dGPU, close the background apps instead and expect a smaller expert cache.
 
 ## Models
 
